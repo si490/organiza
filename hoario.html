@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mi Horario Uni</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        vino: {
+                            light: '#a33349',
+                            DEFAULT: '#722F37', // Color vino clásico
+                            dark: '#4a1a21',
+                        },
+                        crema: '#fdfbf7'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Estilos personalizados para dar sensación de App nativa (APK) */
+        body {
+            background-color: #e5e7eb;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 414px; /* Tamaño de un iPhone Max aprox */
+            height: 100vh;
+            max-height: 896px;
+            background-color: #fdfbf7;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            display: flex;
+            flex-direction: column;
+        }
+
+        @media (min-width: 420px) {
+            .app-container {
+                height: 90vh;
+                border-radius: 2rem;
+            }
+        }
+
+        /* Ocultar scrollbar pero permitir scroll */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Animaciones */
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        .slide-up {
+            animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        .glass-header {
+            background: rgba(114, 47, 55, 0.95);
+            backdrop-filter: blur(10px);
+        }
+
+        /* Toast de notificación */
+        .toast {
+            position: absolute;
+            top: -100px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            background: white;
+            border-left: 5px solid #722F37;
+            border-radius: 8px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            padding: 16px;
+            transition: top 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .toast.show {
+            top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <!-- PANTALLA DE BIENVENIDA (ONBOARDING) -->
+        <div id="onboarding-screen" class="absolute inset-0 bg-vino z-50 flex flex-col justify-center items-center text-white p-6 fade-in">
+            <div class="w-24 h-24 bg-white rounded-full flex items-center justify-center mb-6 shadow-lg">
+                <svg class="w-12 h-12 text-vino" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+            </div>
+            <h1 class="text-3xl font-bold mb-2 text-center">Bienvenido a tu Horario</h1>
+            <p class="text-vino-light text-center mb-10">Organiza tus clases y recibe alertas a tiempo.</p>
+            
+            <div class="w-full max-w-sm">
+                <label class="block text-sm font-medium mb-2" for="user-name">¿Cómo te llamas?</label>
+                <input type="text" id="user-name" class="w-full px-4 py-3 rounded-xl text-gray-800 focus:outline-none focus:ring-4 focus:ring-vino-light shadow-inner mb-6 transition-all" placeholder="Ej. Carlos, Ana...">
+                
+                <button onclick="saveName()" class="w-full bg-white text-vino font-bold py-3 px-4 rounded-xl shadow-lg hover:bg-gray-100 active:scale-95 transition-transform flex justify-center items-center gap-2">
+                    Comenzar
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- APP PRINCIPAL -->
+        <div id="main-app" class="hidden flex-col h-full fade-in relative">
+            
+            <!-- Header -->
+            <header class="glass-header text-white pt-10 pb-4 px-6 rounded-b-3xl shadow-md z-10 flex-shrink-0">
+                <div class="flex justify-between items-center mb-4">
+                    <div>
+                        <p class="text-vino-light text-sm font-medium">Hola,</p>
+                        <h2 id="greeting-name" class="text-2xl font-bold tracking-tight">Estudiante</h2>
+                    </div>
+                    <button onclick="requestNotificationPermission()" class="p-2 bg-vino-light rounded-full shadow hover:bg-white hover:text-vino transition-colors" title="Activar Notificaciones">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                    </button>
+                </div>
+                
+                <!-- Días de la semana -->
+                <div class="flex justify-between mt-2 overflow-x-auto no-scrollbar gap-2 pb-1" id="days-container">
+                    <!-- Generado por JS -->
+                </div>
+            </header>
+
+            <!-- Línea de tiempo (Timeline) 7am - 10pm -->
+            <main class="flex-1 overflow-y-auto no-scrollbar p-4 relative bg-crema" id="timeline-container">
+                <!-- Generado por JS -->
+            </main>
+
+            <!-- FAB (Botón flotante para agregar) -->
+            <button onclick="openAddModal()" class="absolute bottom-6 right-6 w-14 h-14 bg-vino text-white rounded-full shadow-xl flex items-center justify-center hover:bg-vino-dark active:scale-90 transition-all z-20">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+            </button>
+        </div>
+
+        <!-- MODAL AGREGAR CLASE -->
+        <div id="add-modal" class="absolute inset-0 bg-black bg-opacity-50 z-40 hidden flex-col justify-end">
+            <div class="bg-white rounded-t-3xl p-6 slide-up h-[80%] flex flex-col">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold text-gray-800">Agendar Clase</h3>
+                    <button onclick="closeAddModal()" class="text-gray-400 hover:text-gray-800">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+
+                <div class="flex-1 overflow-y-auto no-scrollbar space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">Materia</label>
+                        <input type="text" id="class-subject" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-vino focus:border-transparent outline-none" placeholder="Ej. Álgebra Lineal">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">Día</label>
+                        <select id="class-day" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-vino outline-none bg-white">
+                            <option value="Lunes">Lunes</option>
+                            <option value="Martes">Martes</option>
+                            <option value="Miércoles">Miércoles</option>
+                            <option value="Jueves">Jueves</option>
+                            <option value="Viernes">Viernes</option>
+                            <option value="Sábado">Sábado</option>
+                        </select>
+                    </div>
+                    <div class="flex gap-4">
+                        <div class="flex-1">
+                            <label class="block text-sm font-medium text-gray-600 mb-1">Inicio</label>
+                            <input type="time" id="class-start" min="07:00" max="22:00" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-vino outline-none">
+                        </div>
+                        <div class="flex-1">
+                            <label class="block text-sm font-medium text-gray-600 mb-1">Fin</label>
+                            <input type="time" id="class-end" min="07:00" max="22:00" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-vino outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">Aula / Lugar</label>
+                        <input type="text" id="class-location" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-vino outline-none" placeholder="Ej. Edificio B, Aula 204">
+                    </div>
+                </div>
+
+                <button onclick="saveClass()" class="w-full bg-vino text-white font-bold py-3 px-4 rounded-xl mt-4 shadow hover:bg-vino-dark active:scale-95 transition-transform">
+                    Guardar Clase
+                </button>
+            </div>
+        </div>
+
+        <!-- NOTIFICACIÓN IN-APP (Toast) -->
+        <div id="in-app-toast" class="toast">
+            <div class="bg-vino text-white p-2 rounded-full">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            </div>
+            <div>
+                <h4 class="font-bold text-gray-800 text-sm" id="toast-title">¡Clase en 30 min!</h4>
+                <p class="text-xs text-gray-600" id="toast-desc">Matemáticas en Aula 101</p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- ESTADO DE LA APP ---
+        let userName = localStorage.getItem('horario_userName') || '';
+        // Formato: { "Lunes": [{id, subject, start, end, location, notified}, ...], ... }
+        let schedule = JSON.parse(localStorage.getItem('horario_data')) || {
+            "Lunes": [], "Martes": [], "Miércoles": [], "Jueves": [], "Viernes": [], "Sábado": []
+        };
+        let currentDayTab = "Lunes";
+        const days = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+        
+        // --- INICIALIZACIÓN ---
+        window.onload = () => {
+            if (userName) {
+                document.getElementById('onboarding-screen').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                document.getElementById('main-app').classList.add('flex');
+                document.getElementById('greeting-name').innerText = userName;
+                setTodayAsTab();
+                renderDays();
+                renderTimeline();
+                startNotificationEngine();
+            } else {
+                document.getElementById('onboarding-screen').classList.remove('hidden');
+            }
+        };
+
+        function saveName() {
+            const input = document.getElementById('user-name').value.trim();
+            if (input) {
+                userName = input;
+                localStorage.setItem('horario_userName', userName);
+                document.getElementById('onboarding-screen').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                document.getElementById('main-app').classList.add('flex');
+                document.getElementById('greeting-name').innerText = userName;
+                setTodayAsTab();
+                renderDays();
+                renderTimeline();
+                requestNotificationPermission(); // Pedir permiso al iniciar
+                startNotificationEngine();
+            }
+        }
+
+        function setTodayAsTab() {
+            const jsDay = new Date().getDay(); // 0=Dom, 1=Lun, ..., 6=Sab
+            if(jsDay >= 1 && jsDay <= 6) {
+                currentDayTab = days[jsDay - 1];
+            } else {
+                currentDayTab = "Lunes"; // Domingo muestra lunes por defecto
+            }
+        }
+
+        // --- RENDERIZADO DE UI ---
+        function renderDays() {
+            const container = document.getElementById('days-container');
+            container.innerHTML = '';
+            days.forEach(day => {
+                const isSelected = day === currentDayTab;
+                const btn = document.createElement('button');
+                btn.className = `px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${isSelected ? 'bg-white text-vino shadow' : 'text-vino-light hover:bg-vino-dark'}`;
+                btn.innerText = day;
+                btn.onclick = () => {
+                    currentDayTab = day;
+                    renderDays();
+                    renderTimeline();
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function renderTimeline() {
+            const container = document.getElementById('timeline-container');
+            container.innerHTML = '';
+            
+            const classesToday = schedule[currentDayTab] || [];
+            
+            // Generar horas de 7:00 a 22:00
+            for (let hour = 7; hour <= 22; hour++) {
+                const formattedHour = `${hour.toString().padStart(2, '0')}:00`;
+                
+                // Contenedor de la hora
+                const timeRow = document.createElement('div');
+                timeRow.className = "flex min-h-[80px] border-b border-gray-200 relative";
+                
+                // Etiqueta de la hora
+                const timeLabel = document.createElement('div');
+                timeLabel.className = "w-16 flex-shrink-0 text-xs font-bold text-gray-400 pt-2 text-right pr-4";
+                timeLabel.innerText = formattedHour;
+                
+                // Zona de clases
+                const classesArea = document.createElement('div');
+                classesArea.className = "flex-1 relative pt-2 pb-2 pr-2";
+                
+                // Buscar clases que inicien en esta hora
+                const classesInHour = classesToday.filter(c => c.start.startsWith(hour.toString().padStart(2, '0')));
+                
+                classesInHour.forEach(cls => {
+                    const classCard = document.createElement('div');
+                    classCard.className = "bg-white border-l-4 border-vino p-3 rounded shadow-sm mb-2 relative overflow-hidden group";
+                    
+                    // Botón eliminar (aparece al hacer hover o siempre visible discretamente)
+                    const deleteBtn = `<button onclick="deleteClass('${cls.id}')" class="absolute top-2 right-2 text-gray-300 hover:text-red-500 bg-white rounded-full p-1"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>`;
+
+                    classCard.innerHTML = `
+                        <h4 class="font-bold text-gray-800 text-sm w-[85%]">${cls.subject}</h4>
+                        <p class="text-xs text-vino font-medium mt-1">
+                            <svg class="w-3 h-3 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            ${cls.start} - ${cls.end}
+                        </p>
+                        ${cls.location ? `<p class="text-xs text-gray-500 mt-1 truncate">📍 ${cls.location}</p>` : ''}
+                        ${deleteBtn}
+                    `;
+                    classesArea.appendChild(classCard);
+                });
+
+                timeRow.appendChild(timeLabel);
+                timeRow.appendChild(classesArea);
+                container.appendChild(timeRow);
+            }
+
+            // Scroll automático a la hora actual si es el día de hoy
+            const now = new Date();
+            const jsDay = now.getDay();
+            if (currentDayTab === days[jsDay === 0 ? 0 : jsDay - 1]) {
+                const currentHour = now.getHours();
+                if(currentHour >= 7 && currentHour <= 22) {
+                    const rows = container.children;
+                    const indexToScroll = currentHour - 7;
+                    if(rows[indexToScroll]) {
+                        setTimeout(() => rows[indexToScroll].scrollIntoView({ behavior: 'smooth', block: 'center' }), 500);
+                    }
+                }
+            }
+        }
+
+        // --- MANEJO DE MODALES ---
+        function openAddModal() {
+            document.getElementById('add-modal').classList.remove('hidden');
+            document.getElementById('add-modal').classList.add('flex');
+            document.getElementById('class-day').value = currentDayTab;
+            
+            // Sugerir la hora actual
+            const now = new Date();
+            let hr = now.getHours();
+            if(hr < 7) hr = 7;
+            if(hr > 21) hr = 21;
+            document.getElementById('class-start').value = `${hr.toString().padStart(2, '0')}:00`;
+            document.getElementById('class-end').value = `${(hr+1).toString().padStart(2, '0')}:00`;
+        }
+
+        function closeAddModal() {
+            document.getElementById('add-modal').classList.add('hidden');
+            document.getElementById('add-modal').classList.remove('flex');
+            // Limpiar form
+            document.getElementById('class-subject').value = '';
+            document.getElementById('class-location').value = '';
+        }
+
+        function saveClass() {
+            const subject = document.getElementById('class-subject').value.trim();
+            const day = document.getElementById('class-day').value;
+            const start = document.getElementById('class-start').value;
+            const end = document.getElementById('class-end').value;
+            const location = document.getElementById('class-location').value.trim();
+
+            if (!subject || !start || !end) {
+                alert("Por favor, ingresa al menos la materia y las horas.");
+                return;
+            }
+
+            const newClass = {
+                id: Date.now().toString(),
+                subject,
+                day,
+                start,
+                end,
+                location,
+                notified: false // Bandera para no repetir notificación
+            };
+
+            schedule[day].push(newClass);
+            // Ordenar por hora de inicio
+            schedule[day].sort((a, b) => a.start.localeCompare(b.start));
+            
+            localStorage.setItem('horario_data', JSON.stringify(schedule));
+            
+            closeAddModal();
+            if(currentDayTab === day) {
+                renderTimeline();
+            } else {
+                currentDayTab = day;
+                renderDays();
+                renderTimeline();
+            }
+        }
+
+        function deleteClass(id) {
+            if(confirm("¿Eliminar esta clase?")) {
+                schedule[currentDayTab] = schedule[currentDayTab].filter(c => c.id !== id);
+                localStorage.setItem('horario_data', JSON.stringify(schedule));
+                renderTimeline();
+            }
+        }
+
+        // --- SISTEMA DE NOTIFICACIONES ---
+        function requestNotificationPermission() {
+            if (!("Notification" in window)) {
+                alert("Tu navegador no soporta notificaciones de sistema. Usaremos notificaciones en la app.");
+            } else if (Notification.permission !== "denied" && Notification.permission !== "granted") {
+                Notification.requestPermission();
+            } else if (Notification.permission === "granted") {
+                showToast("Notificaciones", "Las alertas ya están activadas.");
+            }
+        }
+
+        function showToast(title, desc) {
+            const toast = document.getElementById('in-app-toast');
+            document.getElementById('toast-title').innerText = title;
+            document.getElementById('toast-desc').innerText = desc;
+            
+            toast.classList.add('show');
+            
+            // Vibrar en dispositivos móviles si es posible
+            if ("vibrate" in navigator) {
+                navigator.vibrate([200, 100, 200]);
+            }
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 5000);
+        }
+
+        function sendSystemNotification(title, body) {
+            if (Notification.permission === "granted") {
+                new Notification(title, {
+                    body: body,
+                    icon: "https://cdn-icons-png.flaticon.com/512/3075/3075908.png" // Icono genérico de campana
+                });
+            }
+            // Siempre mostramos el toast por si las notificaciones de sistema están silenciadas
+            showToast(title, body);
+        }
+
+        function checkUpcomingClasses() {
+            const now = new Date();
+            const jsDay = now.getDay();
+            const todayStr = days[jsDay === 0 ? 0 : jsDay - 1]; // Ajuste simple, asumiendo semana de Lun a Sab
+            
+            // Si es domingo, no hacemos check (según nuestro array days)
+            if(jsDay === 0) return;
+
+            const classesToday = schedule[todayStr] || [];
+            const currentHour = now.getHours();
+            const currentMin = now.getMinutes();
+            const currentTimeInMins = (currentHour * 60) + currentMin;
+
+            let dataChanged = false;
+
+            classesToday.forEach(cls => {
+                const [startH, startM] = cls.start.split(':').map(Number);
+                const classTimeInMins = (startH * 60) + startM;
+                
+                // Diferencia en minutos
+                const diff = classTimeInMins - currentTimeInMins;
+
+                // Si faltan exactamente 30 minutos (o entre 29 y 31 por delay del timer) y no se ha notificado
+                if (diff > 0 && diff <= 30 && !cls.notified) {
+                    sendSystemNotification(
+                        `¡Hola ${userName}, prepárate!`, 
+                        `Tu clase de ${cls.subject} empieza en ${diff} min${cls.location ? ' en ' + cls.location : ''}.`
+                    );
+                    cls.notified = true;
+                    dataChanged = true;
+                }
+                
+                // Resetear bandera si la clase ya pasó (para el próximo ciclo semanal)
+                if(diff < -60 && cls.notified) {
+                    cls.notified = false;
+                    dataChanged = true;
+                }
+            });
+
+            if(dataChanged) {
+                localStorage.setItem('horario_data', JSON.stringify(schedule));
+            }
+        }
+
+        function startNotificationEngine() {
+            // Revisar inmediatamente al iniciar
+            checkUpcomingClasses();
+            // Revisar cada 1 minuto (60000 ms)
+            setInterval(checkUpcomingClasses, 60000);
+        }
+
+    </script>
+</body>
+</html>
